@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carraca Gradual — Tracker de Recursos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #090d17;
+    --surface:   #0e1624;
+    --card:      #111c2e;
+    --card-hover:#142238;
+    --border:    #1e3050;
+    --border-hi: #2a4a7a;
+    --gold:      #c9933a;
+    --gold-hi:   #e8b55a;
+    --teal:      #1fa8a8;
+    --teal-dim:  #0e6060;
+    --text:      #c8d8ec;
+    --text-dim:  #6a84a8;
+    --text-hi:   #e8f0ff;
+    --green:     #2eb87a;
+    --green-dim: #1a6645;
+    --red:       #c04040;
+    --done-bg:   #0a1e12;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Text', Georgia, serif;
+    font-size: 17px;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, #0a1f4020 0%, transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ccircle cx='30' cy='30' r='0.6' fill='%231a3060' opacity='0.4'/%3E%3C/svg%3E");
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 48px 20px 32px;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    display: block;
+    width: 320px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 24px auto 0;
+  }
+  .ship-icon { font-size: 2.8rem; display: block; margin-bottom: 8px; }
+  header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    color: var(--gold-hi);
+    letter-spacing: 0.08em;
+    text-shadow: 0 0 30px #c9933a55;
+  }
+  header p {
+    color: var(--text-dim);
+    font-style: italic;
+    margin-top: 6px;
+    font-size: 1rem;
+  }
+
+  /* ── PROGRESS GLOBAL ── */
+  .global-progress {
+    max-width: 860px;
+    margin: 0 auto 36px;
+    padding: 0 20px;
+  }
+  .gp-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .gp-label span:first-child {
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .gp-label span:last-child {
+    font-family: 'Cinzel', serif;
+    font-size: 0.95rem;
+    color: var(--gold);
+  }
+  .gp-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .gp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal-dim), var(--teal));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    max-width: 860px;
+    margin: 0 auto 48px;
+    padding: 0 20px;
+  }
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    transition: border-color 0.2s, background 0.2s;
+    overflow: hidden;
+  }
+  .card:hover { border-color: var(--border-hi); }
+  .card.done {
+    background: var(--done-bg);
+    border-color: var(--green-dim);
+    opacity: 0.85;
+  }
+  .card.done .card-name { color: var(--green); }
+
+  .card-header {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* ── ICON SLOT ── */
+  .icon-slot {
+    width: 52px;
+    height: 52px;
+    border-radius: 6px;
+    border: 1px dashed var(--border-hi);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .icon-slot:hover { border-color: var(--gold); }
+  .icon-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .icon-slot .icon-placeholder {
+    font-size: 1.4rem;
+    color: var(--border-hi);
+    pointer-events: none;
+  }
+  .icon-slot input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .card-info { min-width: 0; }
+  .card-name {
+    font-family: 'Cinzel', serif;
+    font-size: 0.88rem;
+    color: var(--text-hi);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .card-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mini-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    max-width: 180px;
+  }
+  .mini-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal-dim), var(--teal));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .mini-fill.complete { background: var(--green); }
+  .card-qty-text {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .card-qty-text.complete { color: var(--green); }
+
+  .card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  /* ── COUNTER ── */
+  .counter {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .counter button {
+    background: none;
+    border: none;
+    color: var(--gold);
+    font-size: 1.1rem;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    transition: background 0.15s;
+    line-height: 1;
+  }
+  .counter button:hover { background: var(--border); }
+  .counter input {
+    background: none;
+    border: none;
+    color: var(--text-hi);
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    width: 52px;
+    text-align: center;
+    outline: none;
+    padding: 0;
+  }
+  /* Remove spinner */
+  .counter input::-webkit-outer-spin-button,
+  .counter input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .counter input[type=number] { -moz-appearance: textfield; }
+
+  .expand-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 4px 6px;
+    font-size: 0.9rem;
+    transition: color 0.2s, transform 0.2s;
+  }
+  .expand-btn:hover { color: var(--gold); }
+  .expand-btn.open { transform: rotate(180deg); color: var(--gold); }
+
+  /* ── RECIPE PANEL ── */
+  .recipe-panel {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: none;
+    padding: 14px 18px 16px;
+  }
+  .recipe-panel.open { display: block; }
+  .recipe-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .recipe-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid #1a2a3a22;
+    font-size: 0.92rem;
+  }
+  .recipe-item:last-child { border-bottom: none; }
+  .recipe-qty {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    color: var(--gold-hi);
+    font-weight: 600;
+    white-space: nowrap;
+    min-width: 36px;
+  }
+  .recipe-name { color: var(--text); }
+  .obtain-list {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .obtain-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+  .obtain-list ul {
+    list-style: none;
+    padding: 0;
+  }
+  .obtain-list li {
+    color: var(--text-dim);
+    font-size: 0.88rem;
+    padding: 2px 0 2px 14px;
+    position: relative;
+    line-height: 1.4;
+  }
+  .obtain-list li::before {
+    content: '◆';
+    position: absolute;
+    left: 0;
+    color: var(--teal-dim);
+    font-size: 0.5rem;
+    top: 6px;
+  }
+
+  /* ── DONE BADGE ── */
+  .done-badge {
+    display: none;
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--green);
+    border: 1px solid var(--green-dim);
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .card.done .done-badge { display: block; }
+
+  /* ── RESET BTN ── */
+  .footer-area {
+    max-width: 860px;
+    margin: 0 auto 60px;
+    padding: 0 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .reset-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .reset-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 540px) {
+    .card-header { grid-template-columns: 48px 1fr auto; gap: 10px; }
+    .card-name { font-size: 0.78rem; }
+    .icon-slot { width: 44px; height: 44px; }
+    .mini-bar { max-width: 100px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="ship-icon">⚓</span>
+  <h1>Carraca Gradual</h1>
+  <p>Tracker de recursos — Epheria Carrack: Advance</p>
+</header>
+
+<div class="global-progress">
+  <div class="gp-label">
+    <span>Progresso Geral</span>
+    <span id="gp-text">0%</span>
+  </div>
+  <div class="gp-bar"><div class="gp-fill" id="gp-fill" style="width:0%"></div></div>
+</div>
+
+<div class="section">
+  <div class="section-title">Peças do Navio (Partes Equipáveis)</div>
+  <div id="parts-container"></div>
+</div>
+
+<div class="section">
+  <div class="section-title">Materiais Brutos</div>
+  <div id="mats-container"></div>
+</div>
+
+<div class="footer-area">
+  <button class="reset-btn" onclick="resetAll()">↺ Resetar Todo o Progresso</button>
+</div>
+
+<script>
+const DATA = {
+  parts: [
+    {
+      id: 'prow',
+      name: '+10 Proa do Dragão Negro (Caravela)',
+      required: 1,
+      recipe: [
+        { qty: 1,   name: '+10 Proa de Latão da Caravela de Epheria' },
+        { qty: 50,  name: 'Nódulo de Manganês Vermelho' },
+        { qty: 300, name: 'Compensado de Madeira Costeira Melhorada' },
+        { qty: 125, name: 'Talo de Alga Marinha' },
+        { qty: 150, name: 'Ferro Negro do Grande Oceano' },
+      ],
+      obtain: [
+        'Craftar no Workshop de Peças de Navio Nível 4 em Epheria (2º Andar, 1-4)',
+        'Requer encantamento até +10 após o craft',
+      ]
+    },
+    {
+      id: 'plating',
+      name: '+10 Revestimento Melhorado (Caravela)',
+      required: 1,
+      recipe: [
+        { qty: 1,   name: '+10 Revestimento Melhorado da Caravela de Epheria' },
+        { qty: 45,  name: 'Cristal de Pérola Pura' },
+        { qty: 60,  name: 'Artefato dos Piratas de Cox (Combate)' },
+        { qty: 200, name: 'Compensado de Escamas da Lua' },
+        { qty: 60,  name: 'Artefato dos Piratas de Cox (Parlamento Iniciante)' },
+      ],
+      obtain: [
+        'Craftar no Workshop de Peças de Navio Nível 4 em Epheria (2º Andar, 1-4)',
+        'Requer encantamento até +10 após o craft',
+      ]
+    },
+    {
+      id: 'cannon',
+      name: '+10 Canhão Mayna (Caravela)',
+      required: 1,
+      recipe: [
+        { qty: 1,   name: '+10 Canhão Verisha da Caravela de Epheria' },
+        { qty: 180, name: 'Quadrado de Madeira Padrão Tingido com a Maré' },
+        { qty: 60,  name: 'Artefato dos Piratas de Cox (Combate)' },
+        { qty: 200, name: 'Compensado de Escamas da Lua' },
+        { qty: 180, name: 'Pedaço de Recife Brilhante' },
+      ],
+      obtain: [
+        'Craftar no Workshop de Peças de Navio Nível 4 em Epheria (2º Andar, 1-4)',
+        'Requer encantamento até +10 após o craft',
+      ]
+    },
+    {
+      id: 'sail',
+      name: '+10 Vela do Vento Stratus (Caravela)',
+      required: 1,
+      recipe: [
+        { qty: 1,  name: '+10 Vela do Vento Branco da Caravela de Epheria' },
+        { qty: 40, name: 'Nódulo de Manganês Vermelho' },
+        { qty: 30, name: 'Artefato dos Piratas de Cox (Parlamento Especialista)' },
+        { qty: 80, name: 'Talo de Alga Marinha' },
+        { qty: 30, name: 'Lingote de Cobalto Luminoso' },
+      ],
+      obtain: [
+        'Craftar no Workshop de Peças de Navio Nível 4 em Epheria (2º Andar, 1-4)',
+        'Requer encantamento até +10 após o craft',
+      ]
+    },
+  ],
+  mats: [
+    {
+      id: 'mvff',
+      name: 'Tecido de Linho Veia da Lua',
+      required: 180,
+      recipe: [],
+      obtain: [
+        'x2 trocando Materiais de Barter [Nível 5] (Atualização de Material de Navio): Lagarta Branca Taxidermizada, Estátua de Dragão Dourado Desbotado, Bebida de 37 Anos',
+        'x3 ou x1 via Quest Diária: [Diário] Caça ao Tubarão Jovem da Guilda Old Moon',
+        'Comprar por 50 Moedas Corvo na Loja da Ravinia',
+        'x6 trocando Moedas de Oquilla x50 nas Quests Diárias de Navegação',
+        'x10 usando Secagem em Tendão de Khan (Boss de Guilda)',
+      ]
+    },
+    {
+      id: 'mebam',
+      name: 'Madeira de Construção Envolto com um Brilho Azul Marinho',
+      required: 144,
+      recipe: [],
+      obtain: [
+        'x2 trocando Materiais de Barter [Nível 5] (Atualização de Material de Navio): Escama de Peixe Dourada, Quartzo Azul Claro, Hesperia Empalhada, Contêiner com Desenho de Anis-Estrelado, Castiçal Dourado da Melhor Qualidade, Rocha Não Identificada, Elixir da Juventude, Estátua de Dragão Dourado Desbotado, Retrato de Forma dos Ancestrais, Tecido com Desenho de Alta Qualidade, Bebida de 37 Anos, Erva Dourada de 102 Anos',
+        'x3 via Quest Diária: [Diário] Bom para Você, Bom para Mim',
+        'Comprar por 100 Moedas Corvo na Loja da Ravinia',
+        'x6 trocando Moedas de Oquilla x50 nas Quests Diárias de Navegação',
+        'x1 usando Corte em Estilhaço do Navio Pirata Utilizável x1',
+      ]
+    },
+    {
+      id: 'brsi',
+      name: 'Lingote de Sal Rocha Brilhante',
+      required: 35,
+      recipe: [],
+      obtain: [
+        'x2 trocando Materiais de Barter [Nível 5] (Atualização de Item de Comércio) — desbloqueia com 1500 permutes totais',
+        'x2 trocando Materiais de Barter [Nível 5] (Atualização de Material de Navio) — desbloqueia com 1000 permutes totais',
+        'Comprar por 500 Moedas Corvo na Loja da Ravinia',
+        'Drop raro dos monstros marinhos Black Rust e Candidum',
+        'x1 completando a Quest [Atualização de Navio] Favor de Ravinia II',
+      ]
+    },
+    {
+      id: 'toto',
+      name: 'Lágrima do Oceano',
+      required: 42,
+      recipe: [],
+      obtain: [
+        'x2 trocando Materiais de Barter [Nível 5] (Atualização de Material de Navio)',
+        'x1 via Quest Diária: [Diário] Caça ao Black Rust Jovem da Guilda Old Moon',
+        'x2 trocando Moedas de Oquilla x50 nas Quests Diárias de Navegação',
+        'Comprar por 500 Moedas Corvo na Loja da Ravinia',
+        'x1 trocando Coral Iridescente x180–240 no Mercador Lontra no Olho de Oquilla',
+        'x1 usando Alquimia Simples com Gema Abissal x2',
+        'Drop raro pescando em Papua Crinea',
+      ]
+    },
+    {
+      id: 'bps',
+      name: 'Fragmento de Pérola Brilhante',
+      required: 35,
+      recipe: [],
+      obtain: [
+        'x2 trocando Materiais de Barter [Nível 5] (Atualização de Item de Comércio) — desbloqueia com 1500 permutes totais',
+        'x2 trocando Materiais de Barter [Nível 5] (Atualização de Material de Navio) — desbloqueia com 1000 permutes totais',
+        'Comprar por 500 Moedas Corvo na Loja da Ravinia',
+        'Drop raro dos monstros marinhos Nineshark e Candidum',
+        'x1 completando a Quest [Atualização de Navio] Favor de Ravinia I',
+      ]
+    },
+  ]
+};
+
+// ── STATE ──
+let state = {};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('carrack-tracker-v1');
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+}
+
+function saveState() {
+  localStorage.setItem('carrack-tracker-v1', JSON.stringify(state));
+}
+
+function getQty(id) {
+  return state[id]?.qty ?? 0;
+}
+
+function getIcon(id) {
+  return state[id]?.icon ?? null;
+}
+
+function setQty(id, val) {
+  if (!state[id]) state[id] = {};
+  state[id].qty = Math.max(0, isNaN(val) ? 0 : val);
+  saveState();
+  refresh();
+}
+
+function setIcon(id, dataUrl) {
+  if (!state[id]) state[id] = {};
+  state[id].icon = dataUrl;
+  saveState();
+  updateIconDisplay(id, dataUrl);
+}
+
+// ── BUILD CARDS ──
+function buildCard(item) {
+  const required = item.required;
+  const id = item.id;
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + id;
+
+  const header = document.createElement('div');
+  header.className = 'card-header';
+
+  // Icon slot
+  const iconSlot = document.createElement('div');
+  iconSlot.className = 'icon-slot';
+  iconSlot.title = 'Clique para adicionar ícone';
+  const placeholder = document.createElement('span');
+  placeholder.className = 'icon-placeholder';
+  placeholder.textContent = '🖼';
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/*';
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => setIcon(id, ev.target.result);
+    reader.readAsDataURL(file);
+  });
+  iconSlot.appendChild(placeholder);
+  iconSlot.appendChild(fileInput);
+  // prevent card toggle on icon click
+  iconSlot.addEventListener('click', e => e.stopPropagation());
+
+  const savedIcon = getIcon(id);
+  if (savedIcon) {
+    const img = document.createElement('img');
+    img.src = savedIcon;
+    iconSlot.insertBefore(img, placeholder);
+    placeholder.style.display = 'none';
+  }
+
+  // Info
+  const info = document.createElement('div');
+  info.className = 'card-info';
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'card-name';
+  nameEl.textContent = item.name;
+
+  const progressRow = document.createElement('div');
+  progressRow.className = 'card-progress-row';
+
+  const miniBar = document.createElement('div');
+  miniBar.className = 'mini-bar';
+  const miniFill = document.createElement('div');
+  miniFill.className = 'mini-fill';
+  miniFill.id = 'fill-' + id;
+  miniBar.appendChild(miniFill);
+
+  const qtyText = document.createElement('span');
+  qtyText.className = 'card-qty-text';
+  qtyText.id = 'qtytext-' + id;
+
+  progressRow.appendChild(miniBar);
+  progressRow.appendChild(qtyText);
+  info.appendChild(nameEl);
+  info.appendChild(progressRow);
+
+  // Right: counter + expand
+  const right = document.createElement('div');
+  right.className = 'card-right';
+
+  const doneBadge = document.createElement('span');
+  doneBadge.className = 'done-badge';
+  doneBadge.textContent = '✓ Completo';
+
+  const counter = document.createElement('div');
+  counter.className = 'counter';
+  counter.addEventListener('click', e => e.stopPropagation());
+
+  const btnMinus = document.createElement('button');
+  btnMinus.textContent = '−';
+  btnMinus.onclick = () => setQty(id, getQty(id) - 1);
+
+  const numInput = document.createElement('input');
+  numInput.type = 'number';
+  numInput.min = '0';
+  numInput.max = required.toString();
+  numInput.value = getQty(id);
+  numInput.id = 'input-' + id;
+  numInput.onchange = (e) => setQty(id, parseInt(e.target.value));
+  numInput.oninput = (e) => setQty(id, parseInt(e.target.value));
+
+  const btnPlus = document.createElement('button');
+  btnPlus.textContent = '+';
+  btnPlus.onclick = () => setQty(id, getQty(id) + 1);
+
+  counter.appendChild(btnMinus);
+  counter.appendChild(numInput);
+  counter.appendChild(btnPlus);
+
+  const hasRecipe = item.recipe.length > 0 || item.obtain.length > 0;
+  const expandBtn = document.createElement('button');
+  expandBtn.className = 'expand-btn';
+  expandBtn.id = 'expand-' + id;
+  expandBtn.textContent = '▾';
+  expandBtn.title = 'Ver como obter';
+  if (!hasRecipe) expandBtn.style.visibility = 'hidden';
+
+  right.appendChild(doneBadge);
+  right.appendChild(counter);
+  right.appendChild(expandBtn);
+
+  header.appendChild(iconSlot);
+  header.appendChild(info);
+  header.appendChild(right);
+
+  // Recipe panel
+  const panel = document.createElement('div');
+  panel.className = 'recipe-panel';
+  panel.id = 'panel-' + id;
+
+  if (item.recipe.length > 0) {
+    const rt = document.createElement('div');
+    rt.className = 'recipe-title';
+    rt.textContent = 'Ingredientes para craftar';
+    panel.appendChild(rt);
+    item.recipe.forEach(r => {
+      const ri = document.createElement('div');
+      ri.className = 'recipe-item';
+      ri.innerHTML = `<span class="recipe-qty">×${r.qty}</span><span class="recipe-name">${r.name}</span>`;
+      panel.appendChild(ri);
+    });
+  }
+
+  if (item.obtain.length > 0) {
+    const ol = document.createElement('div');
+    ol.className = 'obtain-list';
+    const lbl = document.createElement('div');
+    lbl.className = 'obtain-label';
+    lbl.textContent = 'Como obter';
+    ol.appendChild(lbl);
+    const ul = document.createElement('ul');
+    item.obtain.forEach(o => {
+      const li = document.createElement('li');
+      li.textContent = o;
+      ul.appendChild(li);
+    });
+    ol.appendChild(ul);
+    panel.appendChild(ol);
+  }
+
+  // Toggle
+  if (hasRecipe) {
+    header.addEventListener('click', () => {
+      panel.classList.toggle('open');
+      expandBtn.classList.toggle('open', panel.classList.contains('open'));
+    });
+  }
+
+  card.appendChild(header);
+  card.appendChild(panel);
+  return card;
+}
+
+function updateIconDisplay(id, dataUrl) {
+  const slot = document.querySelector('#card-' + id + ' .icon-slot');
+  if (!slot) return;
+  let img = slot.querySelector('img');
+  const ph = slot.querySelector('.icon-placeholder');
+  if (!img) {
+    img = document.createElement('img');
+    slot.insertBefore(img, ph);
+  }
+  img.src = dataUrl;
+  if (ph) ph.style.display = 'none';
+}
+
+// ── REFRESH ──
+function refresh() {
+  let totalWeight = 0, doneWeight = 0;
+
+  const allItems = [...DATA.parts, ...DATA.mats];
+  allItems.forEach(item => {
+    const qty = Math.min(getQty(item.id), item.required);
+    const pct = qty / item.required;
+    totalWeight += 1;
+    doneWeight += pct;
+
+    const fill = document.getElementById('fill-' + item.id);
+    const qtyText = document.getElementById('qtytext-' + item.id);
+    const input = document.getElementById('input-' + item.id);
+    const card = document.getElementById('card-' + item.id);
+
+    if (fill) {
+      fill.style.width = (pct * 100) + '%';
+      fill.classList.toggle('complete', pct >= 1);
+    }
+    if (qtyText) {
+      if (item.required === 1) {
+        qtyText.textContent = qty >= 1 ? 'Obtido' : 'Faltando';
+      } else {
+        qtyText.textContent = `${qty} / ${item.required}`;
+      }
+      qtyText.classList.toggle('complete', pct >= 1);
+    }
+    if (input && document.activeElement !== input) {
+      input.value = getQty(item.id);
+    }
+    if (card) card.classList.toggle('done', pct >= 1);
+  });
+
+  const globalPct = totalWeight > 0 ? doneWeight / totalWeight : 0;
+  const gpFill = document.getElementById('gp-fill');
+  const gpText = document.getElementById('gp-text');
+  if (gpFill) gpFill.style.width = (globalPct * 100).toFixed(1) + '%';
+  if (gpText) gpText.textContent = (globalPct * 100).toFixed(1) + '%';
+}
+
+function resetAll() {
+  if (!confirm('Resetar todo o progresso? Ícones e quantidades serão apagados.')) return;
+  state = {};
+  saveState();
+  location.reload();
+}
+
+// ── INIT ──
+loadState();
+
+const partsContainer = document.getElementById('parts-container');
+DATA.parts.forEach(item => partsContainer.appendChild(buildCard(item)));
+
+const matsContainer = document.getElementById('mats-container');
+DATA.mats.forEach(item => matsContainer.appendChild(buildCard(item)));
+
+refresh();
+</script>
+</body>
+</html>
